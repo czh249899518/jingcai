@@ -1,0 +1,747 @@
+<template>
+  <div>
+  	<Row>
+  		<Col span="2">
+  			<Dropdown @on-click="cq($event)" placement="bottom-start" transfer trigger="click">
+		        <Button type="primary">
+		            	选择彩期
+		            <Icon type="ios-arrow-down"></Icon>
+		        </Button>
+		        <DropdownMenu slot="list">
+		            <DropdownItem v-for="(item,index) in cqs" :key='index' :name='item.cq'>{{item.cq}}</DropdownItem>
+		        </DropdownMenu>
+		    </Dropdown>
+  		</Col>
+  		<Col span="2">
+  			<Dropdown @on-click="choose($event)" placement="bottom-start" transfer trigger="click">
+		        <Button type="primary">
+		            	选择赛事
+		            <Icon type="ios-arrow-down"></Icon>
+		        </Button>
+		        <DropdownMenu slot="list">
+		            <DropdownItem v-for="(item,index) in data1" :key='index' :name='index+"|"+item.match_code'>{{item.match_idx}}|<span style="color: #2D8CF0;">{{item.match_team}}</span>|{{item.match_time}}</DropdownItem>
+		        </DropdownMenu>
+		    </Dropdown>
+  		</Col>
+    </Row>
+    <Row  :gutter="16">
+      <Col>
+        <br/>
+        <h1><span style="color: #2D8CF0;">{{currDataPeilv.match_code}}</span>|{{currDataPeilv.match_idx}}|<span
+          style="color: #2D8CF0;">{{currDataPeilv.match_team}}</span>|{{currData.match_time}}|比分：<span
+          style="color: orangered;margin-left: 20px;">{{score}}</span>|<span style="color: indianred">胜:{{currDataPeilv.oddsWin}}    平:{{currDataPeilv.oddsDraw}}    负:{{currDataPeilv.oddsLose}}</span>
+          <a :href="'https://odds.500.com/fenxi/shuju-' + currDataPeilv.match_code + '.shtml'" target="_blank">[500分析]</a>
+          <a :href="'https://odds.500.com/fenxi/ouzhi-' + currDataPeilv.match_code + '.shtml'" target="_blank">[500欧指]</a>
+          <a :href="'https://www.okooo.com/zucai/'" target="_blank">[澳客]</a>
+        </h1>
+
+
+
+      </Col>
+    	<Col span="24">
+    		<Divider />
+    	</Col>
+    </Row>
+    <Row  :gutter="16">
+    	<Col>
+    		<Card>
+    			<Select v-model="company5" @on-change="changecomp($event,5)" style="width: 200px;">
+    				<Option v-for="item in companys" :value="item.company" :key="item.company">{{ item.company }}</Option>
+    			</Select>
+    		</Card>
+    		<Card shadow>
+    			<div ref="dom5" style="height: 310px;"></div>
+    		</Card>
+    	</Col>
+    </Row>
+    <Row>
+    	<Col>
+    		<Card shadow>
+    			<div ref="dom" style="height: 310px;"></div>
+    		</Card>
+    	</Col>
+    	<Col>
+    		<Card shadow>
+    			<div ref="t40" style="height: 310px;"></div>
+    		</Card>
+    	</Col>
+      <Col>
+        <Card shadow>
+          <div ref="domlisan" style="height: 310px;"></div>
+        </Card>
+      </Col>
+      <Col>
+        <Card shadow>
+          <div ref="domlisan2" style="height: 310px;"></div>
+        </Card>
+      </Col>
+    	<Col>
+    		<Card shadow>
+    			<div ref="dom2" style="height: 310px;"></div>
+    		</Card>
+    	</Col>
+      <Col>
+        <Card shadow>
+          <div ref="domfrq" style="height: 310px;"></div>
+        </Card>
+      </Col>
+      <Col>
+        <Card shadow>
+          <div ref="domrq" style="height: 310px;"></div>
+        </Card>
+      </Col>
+      <Col>
+        <Card shadow>
+          <div ref="domfx" style="height: 310px;"></div>
+        </Card>
+      </Col>
+      <Col>
+        <Card shadow>
+          <div ref="domfxrq" style="height: 310px;"></div>
+        </Card>
+      </Col>
+    </Row>
+  </div>
+</template>
+
+<script>
+import echarts from 'echarts'
+import { on, off } from '@/libs/tools'
+export default {
+	name: 'serviceRequests',
+	data () {
+	    return {
+        jcdata_cp: [],//交叉数据
+        jcdata_js: [],//交叉数据
+        historydata: [],//历史同赔数据，便于查看盘型
+        jcdata_cp_now: [],//交叉数据
+        jcdata_js_now: [],//交叉数据
+        pipeidata:[],
+        odds_cp: {},
+        odds_js: {},
+        curmatchOdds: {},
+        showlabel: false,
+	    	dom: null,
+        domlisan: null,
+        domlisan2: null,
+        domfrq: null,
+        domrq: null,
+        domfx: null,
+        domfxrq: null,
+	    	dom2:null,
+	    	t40:null,
+        company5:'竞彩官方',
+        companys:null,
+        dom5:null,
+        data1: [],
+        currData:{},
+        score: '',
+        cqs:[],
+        loading:false,
+        today:'',
+        currDataPeilv: {
+          oddsWin:-1,
+          oddsDraw:-1,
+          oddsLose:-1
+
+        },
+        op:{
+        	title: {
+            y: 'bottom',
+            backgroundColor: 'rgba(0,0,0,0)',
+            borderColor: '#ccc',       // 标题边框颜色
+            borderWidth: 0,            // 标题边框线宽，单位px，默认为0（无边框）
+            padding: 5,                // 标题内边距，单位px，默认各方向内边距为5，
+            itemGap: 10,               // 主副标题纵向间隔，单位px，默认为10，
+            textStyle: {
+                fontSize: 18,
+                fontWeight: 'bolder',
+                color: '#ff6666'          // 主标题文字颜色
+            },
+            text: '最终统计占比'
+        },
+		      tooltip: {
+		        trigger: 'axis',
+		        axisPointer: {
+		          type: 'cross',
+		          label: {
+		            backgroundColor: '#6a7985'
+		          }
+		        }
+		      },
+		      grid: {
+		        top: '3%',
+		        left: '1.2%',
+		        right: '1%',
+		        bottom: '3%',
+		        containLabel: true
+		      },
+		      xAxis: [
+		        {
+		          type: 'category',
+		          boundaryGap: false,
+		          data: []
+		        }
+		      ],
+		      yAxis: [
+		        {
+		          type: 'value',
+		          max:100
+		        }
+		      ],
+		      series: [
+		        {
+		          name: '胜支持',
+		          type: 'line',
+		          data: [],
+		          itemStyle: {normal: {
+		            color: 'red'
+		          }}
+		        },
+		        {
+		          name: '平支持',
+		          type: 'line',
+		          data: [],
+		          itemStyle: {normal: {
+		            color: 'green'
+		          }}
+		        },
+		        {
+		          name: '负支持',
+		          type: 'line',
+		          data:[],
+		          itemStyle: {normal: {
+		            color: 'blue'
+		          }}
+		        }
+		      ]
+		    },
+		    op40:{
+		    	title: {
+            y: 'bottom',
+            backgroundColor: 'rgba(0,0,0,0)',
+            borderColor: '#ccc',       // 标题边框颜色
+            borderWidth: 0,            // 标题边框线宽，单位px，默认为0（无边框）
+            padding: 5,                // 标题内边距，单位px，默认各方向内边距为5，
+            itemGap: 10,               // 主副标题纵向间隔，单位px，默认为10，
+            textStyle: {
+                fontSize: 18,
+                fontWeight: 'bolder',
+                color: '#ff6666'          // 主标题文字颜色
+            },
+            text: 'TOP40最终统计占比'
+        },
+		      tooltip: {
+		        trigger: 'axis',
+		        axisPointer: {
+		          type: 'cross',
+		          label: {
+		            backgroundColor: '#6a7985'
+		          }
+		        }
+		      },
+		      grid: {
+		        top: '3%',
+		        left: '1.2%',
+		        right: '1%',
+		        bottom: '3%',
+		        containLabel: true
+		      },
+		      xAxis: [
+		        {
+		          type: 'category',
+		          boundaryGap: false,
+		          data: []
+		        }
+		      ],
+		      yAxis: [
+		        {
+		          type: 'value',
+		          max:100
+		        }
+		      ],
+		      series: [
+		        {
+		          name: '胜支持',
+		          type: 'line',
+		          data: [],
+		          itemStyle: {normal: {
+		            color: 'red'
+		          }}
+		        },
+		        {
+		          name: '平支持',
+		          type: 'line',
+		          data: [],
+		          itemStyle: {normal: {
+		            color: 'green'
+		          }}
+		        },
+		        {
+		          name: '负支持',
+		          type: 'line',
+		          data:[],
+		          itemStyle: {normal: {
+		            color: 'blue'
+		          }}
+		        }
+		      ]
+		    },
+		    op2:{
+		    	title: {
+            y: 'bottom',
+            backgroundColor: 'rgba(0,0,0,0)',
+            borderColor: '#ccc',       // 标题边框颜色
+            borderWidth: 0,            // 标题边框线宽，单位px，默认为0（无边框）
+            padding: 5,                // 标题内边距，单位px，默认各方向内边距为5，
+            itemGap: 10,               // 主副标题纵向间隔，单位px，默认为10，
+            textStyle: {
+                fontSize: 18,
+                fontWeight: 'bolder',
+                color: '#ff6666'          // 主标题文字颜色
+            },
+            text: ''
+        },
+		      tooltip: {
+		        trigger: 'axis',
+		        axisPointer: {
+		          type: 'cross',
+		          label: {
+		            backgroundColor: '#6a7985'
+		          }
+		        }
+		      },
+		      grid: {
+		        top: '3%',
+		        left: '1.2%',
+		        right: '1%',
+		        bottom: '3%',
+		        containLabel: true
+		      },
+		      xAxis: [
+		        {
+		          type: 'category',
+		          boundaryGap: false,
+		          data: []
+		        }
+		      ],
+		      yAxis: [
+		        {
+		        	max: 100,
+				      min: 0,
+				      splitNumber:10
+		        }
+		      ],
+		      series: [
+		        {
+		          name: '胜支持',
+		          type: 'line',
+		          data: [],
+		          itemStyle: {normal: {
+		            color: 'red'
+		          }}
+		        },
+		        {
+		          name: '平支持',
+		          type: 'line',
+		          data: [],
+		          itemStyle: {normal: {
+		            color: 'green'
+		          }}
+		        },
+		        {
+		          name: '负支持',
+		          type: 'line',
+		          data:[],
+		          itemStyle: {normal: {
+		            color: 'blue'
+		          }}
+		        }
+		      ]
+		    },
+        oplisan: { title: { y: 'bottom', backgroundColor: 'rgba(0,0,0,0)', borderColor: '#ccc', borderWidth: 0,  padding: 5,  itemGap: 10,  textStyle: { fontSize: 18, fontWeight: 'bolder', color: '#ff6666' }, text: '离散波动'}, tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985'}}}, grid: { top: '3%', left: '1.2%', right: '1%', bottom: '3%', containLabel: true}, xAxis: [ { type: 'category', boundaryGap: false, data: []}], yAxis: [ { max: 100, min: 0, splitNumber: 10}], series: [ { name: '胜支持', type: 'line', data: [], itemStyle: { normal: { color: 'red', label: { show: false}}}}, { name: '平支持', type: 'line', data: [], itemStyle: { normal: { color: 'green', label: { show: false}}}}, { name: '负支持', type: 'line', data: [], itemStyle: { normal: { color: 'blue', label: { show: false}}}}]},
+        oplisan2: { title: { y: 'bottom', backgroundColor: 'rgba(0,0,0,0)', borderColor: '#ccc',borderWidth: 0,   padding: 5,  itemGap: 10, textStyle: { fontSize: 18, fontWeight: 'bolder', color: '#ff6666' }, text: '离散度波动'}, tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985'}}}, grid: { top: '3%', left: '1.2%', right: '1%', bottom: '3%', containLabel: true}, xAxis: [ { type: 'category', boundaryGap: false, data: []}], yAxis: [ { max: 100, min: 0, splitNumber: 10}], series: [ { name: '胜支持', type: 'line', data: [], itemStyle: { normal: { color: 'red', label: { show: false}}}}, { name: '平支持', type: 'line', data: [], itemStyle: { normal: { color: 'green', label: { show: false}}}}, { name: '负支持', type: 'line', data: [], itemStyle: { normal: { color: 'blue', label: { show: false}}}}]},
+        oprq: { title: { y: 'bottom', backgroundColor: 'rgba(0,0,0,0)', borderColor: '#ccc',borderWidth: 0,   padding: 5,  itemGap: 10, textStyle: { fontSize: 18, fontWeight: 'bolder', color: '#ff6666' }, text: '让球公司波动'}, tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985'}}}, grid: { top: '3%', left: '1.2%', right: '1%', bottom: '3%', containLabel: true}, xAxis: [ { type: 'category', boundaryGap: false, data: []}], yAxis: [ { max: 100, min: 0, splitNumber: 10}], series: [ { name: '胜支持', type: 'line', data: [], itemStyle: { normal: { color: 'red', label: { show: false}}}}, { name: '平支持', type: 'line', data: [], itemStyle: { normal: { color: 'green', label: { show: false}}}}, { name: '负支持', type: 'line', data: [], itemStyle: { normal: { color: 'blue', label: { show: false}}}}]},
+        domfrqop: { title: { y: 'bottom', backgroundColor: 'rgba(0,0,0,0)', borderColor: '#ccc',borderWidth: 0,   padding: 5,  itemGap: 10, textStyle: { fontSize: 18, fontWeight: 'bolder', color: '#ff6666' }, text: '反让(0)球走势'}, tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985'}}}, grid: { top: '3%', left: '1.2%', right: '1%', bottom: '3%', containLabel: true}, xAxis: [ { type: 'category', boundaryGap: false, data: []}], yAxis: [ { max: 100, min: 0, splitNumber: 10}], series: [ { name: '胜支持', type: 'line', data: [], itemStyle: { normal: { color: 'red', label: { show: false}}}}, { name: '平支持', type: 'line', data: [], itemStyle: { normal: { color: 'green', label: { show: false}}}}, { name: '负支持', type: 'line', data: [], itemStyle: { normal: { color: 'blue', label: { show: false}}}}]},
+        domfxop: {
+          title: {
+            y: 'bottom',
+            backgroundColor: 'rgba(0,0,0,0)',
+            borderColor: '#ccc',       // 标题边框颜色
+            borderWidth: 0,            // 标题边框线宽，单位px，默认为0（无边框）
+            padding: 5,                // 标题内边距，单位px，默认各方向内边距为5，
+            itemGap: 10,               // 主副标题纵向间隔，单位px，默认为10，
+            textStyle: {
+              fontSize: 18,
+              fontWeight: 'bolder',
+              color: '#ff6666'          // 主标题文字颜色
+            },
+            text: '放血算法'
+          },
+          tooltip: {trigger: 'axis',axisPointer: {type: 'cross',label: {backgroundColor: '#6a7985'}}},
+          grid: {top: '3%',left: '1.2%',right: '1%',bottom: '3%',containLabel: true},
+          xAxis: [{type: 'category',boundaryGap: false,data: []}],
+          yAxis: [{type: 'value',max: 100}],
+          series: [
+            {name: '胜支持', type: 'line',data: [],itemStyle: {normal: {color: 'red',label: { show: false }}}},
+            {name: '平支持',type: 'line',data: [],itemStyle: {normal: {color: 'green',label: { show: false }}}},
+            {name: '负支持',type: 'line',data: [],itemStyle: {normal: {color: 'blue',label: { show: false }}}},
+            {name: '胜排除', type: 'line',data: [],itemStyle: {normal: {color: '#FF6100',label: { show: false }}}},
+            {name: '平排除',type: 'line',data: [],itemStyle: {normal: {color: '#BDFCC9',label: { show: false }}}},
+            {name: '负排除',type: 'line',data: [],itemStyle: {normal: {color: '#B0E0E6',label: { show: false }}}}
+          ]
+        },
+        domfxrqop: {
+          title: {
+            y: 'bottom',
+            backgroundColor: 'rgba(0,0,0,0)',
+            borderColor: '#ccc',       // 标题边框颜色
+            borderWidth: 0,            // 标题边框线宽，单位px，默认为0（无边框）
+            padding: 5,                // 标题内边距，单位px，默认各方向内边距为5，
+            itemGap: 10,               // 主副标题纵向间隔，单位px，默认为10，
+            textStyle: {
+              fontSize: 18,
+              fontWeight: 'bolder',
+              color: '#ff6666'          // 主标题文字颜色
+            },
+            text: '放血算法-让球'
+          },
+          tooltip: {trigger: 'axis',axisPointer: {type: 'cross',label: {backgroundColor: '#6a7985'}}},
+          grid: {top: '3%',left: '1.2%',right: '1%',bottom: '3%',containLabel: true},
+          xAxis: [{type: 'category',boundaryGap: false,data: []}],
+          yAxis: [{type: 'value',max: 100}],
+          series: [
+            {name: '胜支持', type: 'line',data: [],itemStyle: {normal: {color: 'red',label: { show: false }}}},
+            {name: '平支持',type: 'line',data: [],itemStyle: {normal: {color: 'green',label: { show: false }}}},
+            {name: '负支持',type: 'line',data: [],itemStyle: {normal: {color: 'blue',label: { show: false }}}},
+            {name: '胜排除', type: 'line',data: [],itemStyle: {normal: {color: '#FF6100',label: { show: false }}}},
+            {name: '平排除',type: 'line',data: [],itemStyle: {normal: {color: '#BDFCC9',label: { show: false }}}},
+            {name: '负排除',type: 'line',data: [],itemStyle: {normal: {color: '#B0E0E6',label: { show: false }}}}
+          ]
+        }
+      }
+	},
+  created() {
+				var _this = this;
+				_this.fillcqs()
+			},
+	methods:{
+		resize () {
+      this.dom.resize()
+   },
+   changecomp: function(v, n){
+     	var self = this
+     	switch(n){
+     		case 5:
+     			self.fillTablePl(self.currData.match_code,self.company5,self.dom5)
+     			break;
+     	}
+     },
+     fillCompany: function(){
+     	var self = this
+     	this.$get("companys", {"matchIdx":self.today}).then(res => {
+     		if(res.data.data == undefined || res.data.data.length == 0){
+     			this.$Notice.warning({
+                     title: '',
+                     desc: '未查询到'+self.today+"数据"
+                 });
+     			return
+     		}
+     	    self.companys = res.data.data
+     	    self.company5 = res.data.data[7].company
+     	    self.dom5 = echarts.init(self.$refs.dom5)
+     	    self.fillTablePl(self.currData.match_code,self.company5,self.dom5)
+     	}).catch(err => {
+     	  console.log(err)
+     	})
+     },
+     fillTablePl: function(code,comp,dom){
+         var self = this
+         var _option = self.cloneObj(self.op)
+
+         _option.xAxis[0].data=[]
+         _option.series[0].data=[]
+         _option.series[1].data=[]
+         _option.series[2].data=[]
+
+         this.$get("ouzhibycompany", {matchcode:code,company:comp}).then(res => {
+           var _data = res.data.data
+   //				console.log(_data)
+           _data.forEach(function (c) {
+             var d = new Date(c.createDate);
+             c.createDate = (d.getHours()) + ":" + (d.getMinutes())
+             _option.xAxis[0].data.push(c.createDate)
+             _option.series[0].data.push(c.oddsWin)
+             _option.series[1].data.push(c.oddsDraw)
+             _option.series[2].data.push(c.oddsLose)
+             _option.yAxis[0].max=Math.ceil(c.oddsWin>c.oddsDraw?(c.oddsWin>c.oddsLose?c.oddsWin:c.oddsLose):(c.oddsDraw>c.oddsLose?c.oddsDraw:c.oddsLose))+1
+   //		      on(window, 'resize', self.resize())
+           })
+           _option.yAxis[0].min=1
+           _option.title.text='赔率走势'
+           self.dom5.setOption(_option)
+         })
+       },
+       cloneObj: function(obj){
+       	var str, newobj = obj.constructor === Array ? [] : {};
+       	if(typeof obj !== 'object'){
+       	    return;
+       	} else if(window.JSON){
+       	    str = JSON.stringify(obj), //序列化对象
+       	 	newobj = JSON.parse(str); //还原
+       	} else {
+       	    for(var i in obj){
+       	        newobj[i] = typeof obj[i] === 'object' ? cloneObj(obj[i]) : obj[i];
+       	    }
+       	}
+       	return newobj;
+       },
+		fillcqs: function(){
+			var self = this
+			this.$get("sfccq", {}).then(res => {
+		    self.cqs = res.data.data
+		    self.today = res.data.data[0].cq
+		    self.fillDropDown()
+			}).catch(err => {
+			  console.log(err)
+			})
+		},
+		fillDropDown: function(){
+			var self = this
+			this.$get("sfcmatchs", {"matchIdx":self.today}).then(res => {
+				if(res.data.data == undefined || res.data.data.length == 0){
+					this.$Notice.warning({
+                    title: '',
+                    desc: '未查询到'+self.today+"数据"
+                });
+					return
+				}
+			    self.data1 = res.data.data
+			    self.currData = res.data.data[0]
+			    self.fillTable(self.currData.match_code)
+          self.fillCompany()
+			}).catch(err => {
+			  console.log(err)
+			})
+		},
+		choose: function(name){
+			var self = this
+			var idx = parseInt(name.split("|")[0])
+			var code = name.split("|")[1]
+			self.currData = self.data1[idx]
+			self.fillTable(code)
+		},
+		cq: function(name){
+			var self = this
+      self.today=name
+			self.fillDropDown()
+		},
+		fillTable: function(code){
+			var self = this
+      self.fillTablePl(self.currData.match_code,self.company5,self.dom5) // 先刷新赔率
+
+			self.op.xAxis[0].data=[]
+			self.op.series[0].data=[]
+			self.op.series[1].data=[]
+			self.op.series[2].data=[]
+
+			self.op2.xAxis[0].data=[]
+			self.op2.series[0].data=[]
+			self.op2.series[1].data=[]
+			self.op2.series[2].data=[]
+
+			self.op40.xAxis[0].data=[]
+			self.op40.series[0].data=[]
+			self.op40.series[1].data=[]
+			self.op40.series[2].data=[]
+
+      self.oplisan.xAxis[0].data = []
+      self.oplisan.series[0].data = []
+      self.oplisan.series[1].data = []
+      self.oplisan.series[2].data = []
+
+      self.oplisan2.xAxis[0].data = []
+      self.oplisan2.series[0].data = []
+      self.oplisan2.series[1].data = []
+      self.oplisan2.series[2].data = []
+
+      self.oprq.xAxis[0].data = []
+      self.oprq.series[0].data = []
+      self.oprq.series[1].data = []
+      self.oprq.series[2].data = []
+
+      self.domfrqop.xAxis[0].data = []
+      self.domfrqop.series[0].data = []
+      self.domfrqop.series[1].data = []
+      self.domfrqop.series[2].data = []
+
+      self.domfxop.xAxis[0].data = []
+      self.domfxop.series[0].data = []
+      self.domfxop.series[1].data = []
+      self.domfxop.series[2].data = []
+      self.domfxop.series[3].data = []
+      self.domfxop.series[4].data = []
+      self.domfxop.series[5].data = []
+
+      self.domfxrqop.xAxis[0].data = []
+      self.domfxrqop.series[0].data = []
+      self.domfxrqop.series[1].data = []
+      self.domfxrqop.series[2].data = []
+      self.domfxrqop.series[3].data = []
+      self.domfxrqop.series[4].data = []
+      self.domfxrqop.series[5].data = []
+
+			this.$get("querySfcResultByCode", {matchCode:code}).then(res => {
+				var _data = res.data.data
+//				console.log(_data)
+        if (_data.length> 0) {
+          self.currDataPeilv.oddsWin= _data[_data.length - 1].jcplWin
+          self.currDataPeilv.oddsDraw = _data[_data.length- 1].jcplDraw
+          self.currDataPeilv.oddsLose= _data[_data.length - 1].jcplLose
+
+          self.currDataPeilv.match_code = _data[_data.length - 1].matchCode
+          self.currDataPeilv.match_idx = _data[_data.length - 1].matchIdx
+          self.currDataPeilv.match_team = _data[_data.length - 1].matchTeams
+
+        }
+				_data.forEach(function (c) {
+					var d = new Date(c.createDate);
+					c.createDate = (d.getHours()) + ":" + (d.getMinutes())
+					self.op.xAxis[0].data.push(c.createDate)
+					self.op.series[0].data.push(c.zztjzbWin)
+					self.op.series[1].data.push(c.zztjzbDraw)
+					self.op.series[2].data.push(c.zztjzbLose)
+					self.op.yAxis[0].max=Math.ceil(c.zztjzbWin>c.zztjzbDraw?(c.zztjzbWin>c.zztjzbLose?c.zztjzbWin:c.zztjzbLose):(c.zztjzbDraw>c.zztjzbLose?c.zztjzbDraw:c.zztjzbLose))+10
+
+		      self.op40.xAxis[0].data.push(c.createDate)
+					self.op40.series[0].data.push(c.zztj40Win)
+					self.op40.series[1].data.push(c.zztj40Draw)
+					self.op40.series[2].data.push(c.zztj40Lose)
+					self.op40.yAxis[0].max=Math.ceil(c.zztj40Win>c.zztj40Draw?(c.zztj40Win>c.zztj40Lose?c.zztj40Win:c.zztj40Lose):(c.zztj40Draw>c.zztj40Lose?c.zztj40Draw:c.zztj40Lose))+10
+
+		      self.op2.title.text='让('+c.rqNum+')球'
+		      self.op2.xAxis[0].data.push(c.createDate)
+					self.op2.series[0].data.push(c.rqzztjzbWin)
+					self.op2.series[1].data.push(c.rqzztjzbDraw)
+					self.op2.series[2].data.push(c.rqzztjzbLose)
+					self.op2.yAxis[0].max=Math.ceil(c.rqzztjzbWin>c.rqzztjzbDraw?(c.rqzztjzbWin>c.rqzztjzbLose?c.rqzztjzbWin:c.rqzztjzbLose):(c.rqzztjzbDraw>c.rqzztjzbLose?c.rqzztjzbDraw:c.rqzztjzbLose))+10
+
+          self.oprq.xAxis[0].data.push(c.createDate)
+          self.oprq.series[0].data.push(c.zztjzbRqgsWin)
+          self.oprq.series[1].data.push(c.zztjzbRqgsDraw)
+          self.oprq.series[2].data.push(c.zztjzbRqgsLose)
+          self.oprq.yAxis[0].max = Math.ceil(c.zztjzbRqgsWin > c.zztjzbRqgsDraw ? (c.zztjzbRqgsWin > c.zztjzbRqgsLose ? c.zztjzbRqgsWin : c.zztjzbRqgsLose) : (c.zztjzbRqgsDraw > c.zztjzbRqgsLose ? c.zztjzbRqgsDraw : c.zztjzbRqgsLose)) + 10
+
+          self.domfrqop.title.text = '反让(' + c.frqNum + ')球走势'
+          self.domfrqop.xAxis[0].data.push(c.createDate)
+          self.domfrqop.series[0].data.push(c.frqzztjzbWin)
+          self.domfrqop.series[1].data.push(c.frqzztjzbDraw)
+          self.domfrqop.series[2].data.push(c.frqzztjzbLose)
+          self.domfrqop.yAxis[0].max = Math.ceil(c.frqzztjzbWin > c.frqzztjzbDraw ? (c.frqzztjzbWin > c.frqzztjzbLose ? c.frqzztjzbWin : c.frqzztjzbLose) : (c.frqzztjzbDraw > c.frqzztjzbLose ? c.frqzztjzbDraw : c.frqzztjzbLose)) + 10
+//		      on(window, 'resize', self.resize())
+				})
+				self.dom = echarts.init(self.$refs.dom)
+	      self.dom.setOption(self.op)
+	      self.t40 = echarts.init(self.$refs.t40)
+	      self.t40.setOption(self.op40)
+	      self.dom2 = echarts.init(self.$refs.dom2)
+	      self.dom2.setOption(self.op2)
+        self.domrq = echarts.init(self.$refs.domrq)
+        self.domrq.setOption(self.oprq)
+        self.domfrq = echarts.init(self.$refs.domfrq)
+        self.domfrq.setOption(self.domfrqop)
+			})
+
+      this.$get(this.OLDAPI_URL+'queryLisanByCode', { matchCode: code }).then(res => {
+        var _data = res.data.data
+//				console.log(_data)
+        _data.forEach(function (c) {
+          var d = new Date(c.createDate)
+          c.createDate = (d.getHours()) + ':' + (d.getMinutes())
+          self.oplisan.xAxis[0].data.push(c.createDate)
+          self.oplisan.series[0].data.push(c.tjWin)
+          self.oplisan.series[1].data.push(c.tjDraw)
+          self.oplisan.series[2].data.push(c.tjLose)
+          self.oplisan.yAxis[0].max = Math.ceil(c.tjWin > c.tjDraw ? (c.tjWin > c.tjLose ? c.tjWin : c.tjLose) : (c.tjDraw > c.tjLose ? c.tjDraw : c.tjLose)) + 10
+
+          self.oplisan2.xAxis[0].data.push(c.createDate)
+          self.oplisan2.series[0].data.push(c.lszWin)
+          self.oplisan2.series[1].data.push(c.lszDraw)
+          self.oplisan2.series[2].data.push(c.lszLose)
+          self.oplisan2.yAxis[0].max = Math.ceil(c.lszWin > c.lszDraw ? (c.lszWin > c.lszLose ? c.lszWin : c.lszLose) : (c.lszDraw > c.lszLose ? c.lszDraw : c.lszLose)) + 1
+
+        })
+        self.domlisan = echarts.init(self.$refs.domlisan)
+        self.domlisan.setOption(self.oplisan)
+        self.domlisan2 = echarts.init(self.$refs.domlisan2)
+        self.domlisan2.setOption(self.oplisan2)
+        on(window, 'resize', self.resize())
+      })
+
+      this.$get(this.NEWAPI_URL+'vbcal/res', { matchCode: code }).then(res => {
+        var _data = res.data.data
+        var maxNums = []
+        self.domfxop.xAxis[0].data = _data.timeNode
+        self.domfxop.series[0].data = _data.winZx
+        self.domfxop.series[1].data = _data.drawZx
+        self.domfxop.series[2].data = _data.loseZx
+        self.domfxop.series[3].data = _data.winPc
+        self.domfxop.series[4].data = _data.drawPc
+        self.domfxop.series[5].data = _data.losePc
+        maxNums.push(Math.max(..._data.winZx))
+        maxNums.push(Math.max(..._data.drawZx))
+        maxNums.push(Math.max(..._data.loseZx))
+        maxNums.push(Math.max(..._data.winPc))
+        maxNums.push(Math.max(..._data.drawPc))
+        maxNums.push(Math.max(..._data.losePc))
+        self.domfxop.yAxis[0].max = Math.max(...maxNums)
+
+
+        self.domfxrqop.xAxis[0].data = _data.timeNode
+        self.domfxrqop.series[0].data = _data.winZxR
+        self.domfxrqop.series[1].data = _data.drawZxR
+        self.domfxrqop.series[2].data = _data.loseZxR
+        self.domfxrqop.series[3].data = _data.winPcR
+        self.domfxrqop.series[4].data = _data.drawPcR
+        self.domfxrqop.series[5].data = _data.losePcR
+        maxNums = []
+        maxNums.push(Math.max(..._data.winZxR))
+        maxNums.push(Math.max(..._data.drawZxR))
+        maxNums.push(Math.max(..._data.loseZxR))
+        maxNums.push(Math.max(..._data.winPcR))
+        maxNums.push(Math.max(..._data.drawPcR))
+        maxNums.push(Math.max(..._data.losePcR))
+        self.domfxrqop.yAxis[0].max = Math.max(...maxNums)
+
+        self.domfx = echarts.init(self.$refs.domfx)
+        self.domfx.setOption(self.domfxop)
+        self.domfxrq = echarts.init(self.$refs.domfxrq)
+        self.domfxrq.setOption(self.domfxrqop)
+        on(window, 'resize', self.resize())
+      })
+		}
+	},
+	mounted () {
+  },
+  beforeDestroy () {
+    off(window, 'resize', this.resize())
+  }
+}
+</script>
+
+<style lang="less">
+	.ivu-table .demo-table-info-row td{
+        background-color: #87CEFA;
+    }
+    .ivu-table .table-info-cell-tag {
+    		background-color: #87CEFA;
+        color: #ff0000;
+    }
+    .ivu-table .demo-table-info-cell-down {
+        color: 	#32CD32;
+    }
+    .ivu-table td.demo-table-info-column{
+        /*background-color: #5cadff;*/
+        /*color: #fff;*/
+    }
+</style>

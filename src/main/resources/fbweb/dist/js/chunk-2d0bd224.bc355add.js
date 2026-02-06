@@ -1,0 +1,1 @@
+(window["webpackJsonp"]=window["webpackJsonp"]||[]).push([["chunk-2d0bd224"],{"2b64":function(n,a,u){"use strict";u.r(a);var e=function(){var n=this,a=n._self._c;return a("div",[a("Card",[a("h2",[n._v("ID: "+n._s(n.$route.params.id))])])],1)},r=[],s={name:"argu_page"},t=s,c=u("2877"),d=Object(c["a"])(t,e,r,!1,null,null,null);a["default"]=d.exports}}]);

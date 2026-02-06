@@ -1,0 +1,107 @@
+plugins {
+    id 'org.springframework.boot' version '2.7.9'
+    id 'io.spring.dependency-management' version '1.0.13.RELEASE'
+    id 'org.jetbrains.kotlin.jvm' version '1.7.22'
+    id 'org.jetbrains.kotlin.plugin.spring' version '1.7.22'
+    id 'org.jetbrains.kotlin.plugin.jpa' version '1.7.22'
+    id 'application'
+}
+
+apply plugin: 'kotlin-noarg'
+
+sourceSets {
+    main.kotlin.srcDirs = ['src/main/kotlin']
+    main.java.srcDirs = []
+}
+
+group = 'com.scroll.jingcai'
+version = '0.0.1-SNAPSHOT'
+sourceCompatibility = '1.8'
+targetCompatibility = '1.8'
+
+repositories {
+    mavenCentral()
+    maven { url 'https://maven.aliyun.com/repository/public' }
+    maven { url 'https://maven.aliyun.com/repository/jcenter' }
+    google()
+}
+
+dependencies {
+    // Spring Boot 核心依赖
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation('org.springframework.boot:spring-boot-starter-data-jpa') {
+        exclude module: 'javassist'
+    }
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.boot:spring-boot-starter-jetty'
+    implementation "org.springframework.boot:spring-boot-starter-cache:2.7.9"
+    implementation 'org.springframework.data:spring-data-commons:2.7.9'
+    implementation("org.springdoc:springdoc-openapi-ui:1.7.0")
+
+    // Kotlin 支持
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8'
+    implementation 'org.jetbrains.kotlin:kotlin-reflect'
+    implementation 'com.fasterxml.jackson.module:jackson-module-kotlin'
+
+    // 会话支持
+    implementation("org.springframework.session:spring-session-core:2.7.3")
+    implementation("org.springframework.session:spring-session-data-redis:2.7.3")
+
+    // 数据库 & 工具类库
+    implementation 'mysql:mysql-connector-java:8.0.33'
+    implementation 'org.javassist:javassist:3.29.2-GA'
+    implementation 'net.bytebuddy:byte-buddy:1.12.22'
+
+    // 工具库
+    implementation 'com.google.code.gson:gson:2.8.5'
+    implementation 'net.sourceforge.jexcelapi:jxl:2.6.12'
+    implementation 'org.jsoup:jsoup:1.11.2'
+    implementation 'com.alibaba:fastjson:1.2.44'
+    implementation 'commons-lang:commons-lang:2.6'
+    implementation 'org.apache.commons:commons-lang3:3.9'
+    //implementation 'com.github.xiaoymin:knife4j-spring-boot-starter:2.0.2'
+    implementation 'org.seleniumhq.selenium:selenium-java:4.22.0'
+    implementation 'javax.xml.bind:jaxb-api:2.3.0'
+
+    // 测试
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'junit:junit'
+
+    implementation(files("libs/xelem-3.1.jar"))
+}
+
+// Kotlin 编译器配置
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    kotlinOptions {
+        jvmTarget = '1.8'
+        freeCompilerArgs = ['-Xjsr305=strict']
+    }
+}
+
+// JPA 注解处理
+allOpen {
+    annotation 'javax.persistence.Entity'
+    annotation 'javax.persistence.MappedSuperclass'
+    annotation 'javax.persistence.Embeddable'
+}
+
+noArg {
+    annotation 'javax.persistence.Entity'
+}
+
+// 项目入口
+application {
+    mainClass.set('com.scroll.jingcai.restful.ApplicationKt')
+}
+
+// Spring Boot mainClass 设置（可选）
+springBoot {
+    mainClass.set('com.scroll.jingcai.restful.ApplicationKt')
+}
+
+// 打包配置
+bootJar {
+    archiveBaseName.set('jingcai-fat')
+    archiveVersion.set('0.0.1')
+}

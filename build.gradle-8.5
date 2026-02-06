@@ -1,0 +1,86 @@
+buildscript {
+    ext {
+        springBootVersion = "2.7.5" // 更新Spring Boot版本以确保与Gradle 9.0兼容
+        kotlinVersion = "1.3.60" // 更新Kotlin版本至较新稳定版
+    }
+
+    repositories {
+        //mavenCentral()
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven {
+            url 'https://maven.aliyun.com/repository/jcenter'
+        }
+        //google()
+        maven {
+            url 'https://47.92.23.173:8081/repository/maven-public'
+            credentials {
+                username = 'admin'
+                password = '123456'
+            }
+        }
+    }
+
+    dependencies {
+        classpath("org.springframework.boot:spring-boot-gradle-plugin:$springBootVersion")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+        classpath("org.jetbrains.kotlin:kotlin-allopen:$kotlinVersion")
+        classpath("org.jetbrains.kotlin:kotlin-noarg:$kotlinVersion")
+    }
+}
+
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '1.8.0' // 或者选择与你项目兼容的Kotlin版本
+    id 'org.jetbrains.kotlin.plugin.spring' version '1.8.0' // Kotlin Spring 插件
+    id 'org.springframework.boot' version "$springBootVersion" // Spring Boot插件，确保版本与Gradle 9.0兼容
+    id 'java'
+    id 'eclipse'
+    id 'idea'
+}
+repositories {
+    mavenCentral()
+    // 移除或替换JCenter和阿里云仓库以避免潜在问题
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlinVersion"
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
+    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.13.1") // 更新Jackson模块版本
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa:2.7.5") // 请替换2.7.5为你需要的具体版本
+    implementation("org.springframework.boot:spring-boot-starter-web:2.7.5") {
+        exclude(module: "spring-boot-starter-tomcat")
+    }
+    implementation("org.springframework.boot:spring-boot-starter-jetty:2.7.5")
+    implementation("javax.xml.bind:jaxb-api:2.3.1") // 更新JAXB版本
+    implementation("org.springframework.boot:spring-boot-starter-actuator:2.7.5")
+    implementation("mysql:mysql-connector-java:8.0.28") // 更新MySQL驱动版本
+    implementation("com.google.code.gson:gson:2.8.9") // 确保Gson版本兼容
+    implementation("net.sourceforge.jexcelapi:jxl:2.6.12") // 注意：此项目已不再维护，考虑迁移到Apache POI
+    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.13.1") // 确保版本一致
+    implementation("org.springframework.boot:spring-boot-starter-data-redis:2.7.5")
+    implementation("org.springframework.session:spring-session-core:2.7.4") // 更新依赖名称
+    implementation("com.squareup.okhttp3:okhttp:4.9.3") // 更新OkHttp库版本
+    implementation("org.jsoup:jsoup:1.14.3") // 更新Jsoup版本
+    implementation("com.alibaba:fastjson:1.2.80") // 更新Fastjson版本
+    implementation("org.apache.commons:commons-lang3:3.12.0") // 更新Apache Commons Lang版本
+    implementation("com.github.xiaoymin:knife4j-spring-boot-starter:3.0.3") // 更新Knife4j版本
+    implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlinVersion")
+
+    testImplementation("org.springframework.boot:spring-boot-starter-test:2.7.5")
+
+//    classpath("org.springframework.boot:spring-boot-gradle-plugin:$springBootVersion")
+//    classpath("org.jetbrains.kotlin:kotlin-noarg:$kotlinVersion")
+//    classpath('com.google.cloud.tools:endpoints-framework-gradle-plugin:1.0.3')
+//    classpath("org.jetbrains.kotlin:kotlin-allopen:$kotlinVersion")
+//    classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+//    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
+}
+
+jar {
+    archiveBaseName = 'jingcai'
+    version = '0.0.1'
+}
+kotlin {
+    jvmToolchain(8) // 设置JVM目标版本为1.8
+}
+

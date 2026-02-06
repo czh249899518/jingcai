@@ -1,0 +1,19 @@
+{
+  "main.html": {
+    "refer": [
+      "setting.html",
+      "fenxi.html"
+    ]
+  },
+  "login.html": {
+    "refer": [
+      "main.html",
+      "reg.html"
+    ]
+  },
+  "reg.html": {
+    "refer": [
+      "reg.html"
+    ]
+  }
+}

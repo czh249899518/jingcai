@@ -1,0 +1,1 @@
+(window["webpackJsonp"]=window["webpackJsonp"]||[]).push([["chunk-2d0e9aa8"],{"8f04":function(n,e,u){"use strict";u.r(e);var r=function(){var n=this,e=n._self._c;return e("div",[e("Card",[e("h2",[n._v("ID: "+n._s(n.$route.query.id))])])],1)},a=[],t={name:"query"},s=t,c=u("2877"),i=Object(c["a"])(s,r,a,!1,null,null,null);e["default"]=i.exports}}]);
